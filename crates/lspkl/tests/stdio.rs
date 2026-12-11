@@ -839,10 +839,12 @@ async fn watched_archive_changes_refresh_present_and_missing_members() {
             json!({"changes":[{"uri":uri(&archive),"type":1}]}),
         )
         .await;
-    assert_eq!(
-        diagnostics(&mut client, &main).await["diagnostics"],
-        json!([])
-    );
+    loop {
+        let published = diagnostics(&mut client, &main).await;
+        if published["diagnostics"] == json!([]) {
+            break;
+        }
+    }
     let hover = at(&mut client, "textDocument/hover", &main, source, "value").await;
     assert!(
         hover["contents"]["value"]

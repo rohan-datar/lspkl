@@ -6,6 +6,8 @@
   runtimeShell,
   coreutils,
   llvmPackages,
+  pkg-config,
+  aws-lc,
   stdlibUrl ? "https://codeload.github.com/apple/pkl/zip/5ee1f296e3503abd8ac8e9b27d197b2f779ea408",
 }:
 let
@@ -51,6 +53,9 @@ rustPlatform.buildRustPackage {
   cargoLock = {
     lockFile = ../Cargo.lock;
   };
+
+  nativeBuildInputs = [ pkg-config ];
+  buildInputs = [ aws-lc ];
 
   PKL_STDLIB_ARCHIVE = stdlibArchive;
 
