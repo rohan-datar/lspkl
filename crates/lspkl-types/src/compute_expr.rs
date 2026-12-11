@@ -5,7 +5,7 @@ use lspkl_syntax::ast::{NodeId, NodeKind, SyntaxTree, TokenType};
 
 use crate::NodeRef;
 use crate::context::AnalysisContext;
-use crate::resolver::{find_member_on_type, resolve_unqualified_access_with_bindings};
+use crate::resolver::{find_member_on_type_in_namespace, resolve_unqualified_access_with_bindings};
 use crate::to_type::to_type_with_bindings;
 use crate::ty::{Type, TypeBindings};
 
@@ -108,18 +108,20 @@ pub(crate) fn compute_expr_inner(
             let reciever_type = compute_expr_type(NodeRef::new(file, reciever), bindings, ctx);
 
             let is_null_safe = access.is_null_safe(tree);
-            let member_ty = find_member_on_type(&reciever_type, name, bindings, ctx).map_or(
-                Type::Unknown,
-                |r| {
-                    call_result_type(
-                        NodeRef::new(file, node),
-                        r,
-                        Some(&reciever_type),
-                        bindings,
-                        ctx,
-                    )
-                },
-            );
+            let call = !tree.is_property_access(node);
+            let member_ty =
+                find_member_on_type_in_namespace(&reciever_type, name, call, bindings, ctx).map_or(
+                    Type::Unknown,
+                    |r| {
+                        call_result_type(
+                            NodeRef::new(file, node),
+                            r,
+                            Some(&reciever_type),
+                            bindings,
+                            ctx,
+                        )
+                    },
+                );
             if is_null_safe {
                 member_ty.nullable(ctx.db)
             } else if tree.is_property_access(node) {
@@ -162,8 +164,9 @@ pub(crate) fn compute_expr_inner(
             ctx,
         )
         .and_then(|t| {
+            let call = !tree.is_property_access(node);
             tree.name(node)
-                .and_then(|n| find_member_on_type(&t, n, bindings, ctx))
+                .and_then(|n| find_member_on_type_in_namespace(&t, n, call, bindings, ctx))
                 .map(|r| call_result_type(NodeRef::new(file, node), r, Some(&t), bindings, ctx))
         })
         .unwrap_or(Type::Unknown),

@@ -1,6 +1,6 @@
 [package]
 name = "lspkl"
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 description = "A native language server for the Pkl configuration language"
 license = "Apache-2.0"
@@ -41,5 +41,5 @@ fluent-uri.workspace = true
 tempfile.workspace = true
 url.workspace = true
 zip.workspace = true
-rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
-rcgen = "0.13"
+rustls.workspace = true
+rcgen = { version = "0.13", default-features = false, features = ["aws_lc_rs", "pem"] }

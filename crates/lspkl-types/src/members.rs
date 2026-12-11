@@ -81,10 +81,14 @@ fn collect(ty: &Type, bindings: &TypeBindings, ctx: &AnalysisContext) -> Vec<Mem
             let mut common = collect(first, bindings, ctx);
             for alternative in alternatives {
                 let mut branch = collect(alternative, bindings, ctx);
-                branch.sort_unstable_by(|a, b| a.name.cmp(&b.name));
+                fn member_key(info: &MemberInfo) -> (&str, bool) {
+                    (info.name.as_str(), info.kind == MemberKind::Method)
+                }
+                branch.sort_unstable_by(|a, b| member_key(a).cmp(&member_key(b)));
                 common.retain_mut(|info| {
+                    let info_key = member_key(info);
                     let Ok(index) =
-                        branch.binary_search_by(|candidate| candidate.name.cmp(&info.name))
+                        branch.binary_search_by(|candidate| member_key(candidate).cmp(&info_key))
                     else {
                         return false;
                     };

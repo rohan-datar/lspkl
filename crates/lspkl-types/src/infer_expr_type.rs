@@ -9,7 +9,7 @@ use crate::context::AnalysisContext;
 use crate::file_id::NodeRef;
 use crate::resolver::{
     access_receiver_type_with_bindings, container_key_type, container_value_type,
-    find_member_on_type,
+    find_member_on_type_in_namespace,
 };
 use crate::to_type::to_type_with_bindings;
 use crate::ty::{Type, TypeBindings};
@@ -458,7 +458,8 @@ pub(crate) fn inherited_property_type(
     } else {
         receiver
     };
-    find_member_on_type(&receiver, name, bindings, ctx).map_or(Type::Unknown, |member| member.ty)
+    find_member_on_type_in_namespace(&receiver, name, false, bindings, ctx)
+        .map_or(Type::Unknown, |member| member.ty)
 }
 
 fn infer_type_from_arg_list(
@@ -476,7 +477,7 @@ fn infer_type_from_arg_list(
     let receiver_type = access_receiver_type_with_bindings(access_ref, bindings, ctx);
     let on_receiver = receiver_type
         .as_ref()
-        .and_then(|ty| find_member_on_type(ty, name, bindings, ctx));
+        .and_then(|ty| find_member_on_type_in_namespace(ty, name, true, bindings, ctx));
     // Unqualified calls resolve lexically: a local or module function called
     // inside an object body is not a member of that object's `this` type
     // (which may also be unavailable there). Receiver substitutions apply only

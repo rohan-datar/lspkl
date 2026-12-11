@@ -166,8 +166,14 @@ impl ScopeEntry {
             }
             Target::Receiver { owner, .. } => {
                 let receiver = crate::compute_expr::compute_this_type(owner, bindings, ctx);
-                resolver::find_member_on_type(&receiver, self.name.text(ctx.db), bindings, ctx)
-                    .map_or(Type::Unknown, |resolved| resolved.ty)
+                resolver::find_member_on_type_in_namespace(
+                    &receiver,
+                    self.name.text(ctx.db),
+                    self.kind == ScopeKind::Method,
+                    bindings,
+                    ctx,
+                )
+                .map_or(Type::Unknown, |resolved| resolved.ty)
             }
             Target::Let(node) => {
                 let Some(tree) = ctx.tree(node.file) else {

@@ -130,6 +130,7 @@ fn load_archive(out_dir: &Path) -> Result<(Vec<u8>, ArchiveLayout), Box<dyn Erro
                 Err(error) => return Err(error.into()),
             };
             eprintln!("Downloading Pkl {VERSION} stdlib from {url}");
+            let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
             let mut response = reqwest::blocking::Client::builder()
                 .https_only(true)
                 .timeout(Duration::from_secs(60))

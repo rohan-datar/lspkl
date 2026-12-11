@@ -87,7 +87,7 @@ fn push(
     root: File,
     item: ItemId,
     table: &mut MemberTable,
-    names: &mut HashSet<Name>,
+    names: &mut HashSet<(Name, bool)>,
     inherited: bool,
 ) {
     let Some((declaration, kind)) = module_items(db, file).declaration(item) else {
@@ -96,7 +96,10 @@ fn push(
     if inherited && declaration.modifiers.contains(Modifiers::LOCAL) {
         return;
     }
-    if names.insert(declaration.name) {
+    // Pkl separates methods from properties/classes/typealiases, so a method
+    // and a same-named non-method declaration (e.g. `class Pair` + `function Pair`)
+    // coexist in the same member table.
+    if names.insert((declaration.name, kind == MemberKind::Method)) {
         table.entries.push(MemberDecl {
             name: declaration.name,
             declaration: DeclId {
@@ -113,7 +116,7 @@ fn collect_class(
     db: &dyn Db,
     class: ClassId,
     table: &mut MemberTable,
-    names: &mut HashSet<Name>,
+    names: &mut HashSet<(Name, bool)>,
     visited: &mut HashSet<ClassId>,
     inherited: bool,
 ) {

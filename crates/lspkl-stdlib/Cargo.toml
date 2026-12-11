@@ -1,6 +1,6 @@
 [package]
 name = "lspkl-stdlib"
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 license = "Apache-2.0"
 description = "Build-time downloaded and embedded Pkl standard library"
@@ -8,7 +8,8 @@ repository = "https://github.com/rohan-datar/lspkl"
 readme = "README.md"
 
 [build-dependencies]
-reqwest = { workspace = true, features = ["rustls-tls-native-roots"] }
+reqwest.workspace = true
+rustls.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
 zip.workspace = true

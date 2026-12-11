@@ -215,3 +215,63 @@ fn imported_modules_are_types_but_glob_imports_are_not() {
         .collect();
     assert_eq!(unresolved, ["unresolved reference: all"], "{diagnostics:?}");
 }
+
+#[test]
+fn recursive_function_calls_are_not_recursive_property_references() {
+    let base = harness::load_test_base();
+    let source = r#"
+function fact(n: Int): Int = if (n <= 1) 1 else n * fact(n - 1)
+
+class Counter {
+  function countDown(n: Int): Int = if (n <= 0) 0 else this.countDown(n - 1)
+  local function helper(n: Int): Int = if (n <= 0) 0 else helper(n - 1)
+}
+
+obj = new {
+  local function loop(n: Int): Int = if (n <= 0) 0 else loop(n - 1)
+}
+"#;
+    let file = base.add(1, source);
+    let db = base.db.borrow();
+    let ctx = lspkl_types::AnalysisContext::for_root(&*db, file);
+    let diagnostics = DiagnosticsEngine::with_default_analyzers().analyze(&ctx, file);
+    assert!(
+        diagnostics.is_empty(),
+        "expected no diagnostics for recursive function calls, got: {diagnostics:?}"
+    );
+}
+
+#[test]
+fn class_and_same_named_constructor_function_coexist_in_module_scope() {
+    let base = harness::load_test_base();
+    let source = r#"
+import "self.pkl" as selfModule
+
+class Point {
+  x: Int
+  y: Int
+}
+
+function Point(coordinateX: Int, coordinateY: Int): Point = new Point { x = coordinateX; y = coordinateY }
+
+p1: Point = Point(1, 2)
+p2: Point = selfModule.Point(3, 4)
+
+class Box {
+  value: Int = 1
+  function value(): String = "ok"
+}
+
+box = new Box {}
+propVal: Int = box.value
+methVal: String = box.value()
+"#;
+    let file = base.add_path("self.pkl", source);
+    let db = base.db.borrow();
+    let ctx = lspkl_types::AnalysisContext::for_root(&*db, file);
+    let diagnostics = DiagnosticsEngine::with_default_analyzers().analyze(&ctx, file);
+    assert!(
+        diagnostics.is_empty(),
+        "expected no diagnostics for same-named class/property and method, got: {diagnostics:?}"
+    );
+}

@@ -41,6 +41,18 @@ pub fn find_member(db: &dyn lspkl_db::Db, ty: &Type, name: &str) -> Option<resol
     resolver::find_member_on_type(ty, name, &ty::TypeBindings::new(), &ctx)
 }
 
+/// Find a member in one namespace (`call == true` for methods, `false` for
+/// properties/classes/typealiases) with its receiver's generic arguments applied.
+pub fn find_member_in_namespace(
+    db: &dyn lspkl_db::Db,
+    ty: &Type,
+    name: &str,
+    call: bool,
+) -> Option<resolver::ResolvedType> {
+    let ctx = AnalysisContext::for_root(db, ty.context_root(db));
+    resolver::find_member_on_type_in_namespace(ty, name, call, &ty::TypeBindings::new(), &ctx)
+}
+
 /// Resolve an annotation through the lowered type-reference query.
 pub fn to_type(
     db: &dyn lspkl_db::Db,
