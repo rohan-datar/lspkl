@@ -946,7 +946,7 @@ dependencies = [
 
 [[package]]
 name = "lspkl"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "clap",
  "crossbeam-channel",
@@ -977,7 +977,7 @@ dependencies = [
 
 [[package]]
 name = "lspkl-db"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "fluent-uri 0.4.1",
  "line-index",
@@ -994,7 +994,7 @@ dependencies = [
 
 [[package]]
 name = "lspkl-diagnostics"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "fluent-uri 0.4.1",
  "insta",
@@ -1010,7 +1010,7 @@ dependencies = [
 
 [[package]]
 name = "lspkl-features"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "fluent-uri 0.4.1",
  "lsp-types",
@@ -1025,7 +1025,7 @@ dependencies = [
 
 [[package]]
 name = "lspkl-project"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "fluent-uri 0.4.1",
  "globset",
@@ -1044,7 +1044,7 @@ dependencies = [
 
 [[package]]
 name = "lspkl-stdlib"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "reqwest",
  "sha2",
@@ -1054,7 +1054,7 @@ dependencies = [
 
 [[package]]
 name = "lspkl-syntax"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "cc",
  "insta",
@@ -1069,7 +1069,7 @@ dependencies = [
 
 [[package]]
 name = "lspkl-types"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "bitflags 2.13.2",
  "fluent-uri 0.4.1",
@@ -1087,7 +1087,7 @@ dependencies = [
 
 [[package]]
 name = "lspkl-vfs"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "fluent-uri 0.4.1",
  "lspkl-stdlib",
