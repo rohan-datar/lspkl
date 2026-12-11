@@ -42,6 +42,7 @@ impl StandardSourceLoader {
         certificates: Vec<reqwest::Certificate>,
         timeout: std::time::Duration,
     ) -> Result<Self, FileError> {
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let mut builder = reqwest::blocking::Client::builder()
             .https_only(true)
             .timeout(timeout);
@@ -63,6 +64,7 @@ impl StandardSourceLoader {
         let client = {
             let mut client = self.client.lock().unwrap();
             if client.is_none() {
+                let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
                 *client = Some(
                     reqwest::blocking::Client::builder()
                         .https_only(true)

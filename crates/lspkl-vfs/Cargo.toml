@@ -14,6 +14,7 @@ fluent-uri.workspace = true
 thiserror.workspace = true
 zip.workspace = true
 reqwest.workspace = true
+rustls.workspace = true
 sha2.workspace = true
 percent-encoding.workspace = true
 tempfile.workspace = true
@@ -21,5 +22,4 @@ tempfile.workspace = true
 [dev-dependencies]
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "sync"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
-rcgen = "0.13"
+rcgen = { version = "0.13", default-features = false, features = ["aws_lc_rs", "pem"] }

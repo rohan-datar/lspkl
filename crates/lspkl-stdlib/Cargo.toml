@@ -8,7 +8,8 @@ repository = "https://github.com/rohan-datar/lspkl"
 readme = "README.md"
 
 [build-dependencies]
-reqwest = { workspace = true, features = ["rustls-tls-native-roots"] }
+reqwest.workspace = true
+rustls.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
 zip.workspace = true
