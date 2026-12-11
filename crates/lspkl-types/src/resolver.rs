@@ -178,9 +178,11 @@ pub fn resolve_reference(
         }
         NodeKind::QualifiedAccessExpr | NodeKind::SuperAccessExpr => {
             let name = tree.name(node_id)?;
+            let call = !tree.is_property_access(node_id);
             let receiver_ty =
                 access_receiver_type_with_bindings(node.with_value(node_id), &bindings, ctx)?;
-            find_member_on_type(&receiver_ty, name, &bindings, ctx).map(|r| r.node)
+            find_member_on_type_in_namespace(&receiver_ty, name, call, &bindings, ctx)
+                .map(|r| r.node)
         }
         NodeKind::DeclaredType => resolve_declared_type(ctx, node.with_value(node_id)),
         NodeKind::QualifiedIdentifier => {
@@ -266,7 +268,7 @@ pub fn overridden_member(property: NodeRef, ctx: &AnalysisContext) -> Option<Res
     if matches!(receiver, Type::Unknown) {
         return None;
     }
-    find_member_on_type(&receiver, name, &TypeBindings::new(), ctx)
+    find_member_on_type_in_namespace(&receiver, name, false, &TypeBindings::new(), ctx)
         .filter(|member| member.node != property)
 }
 
@@ -305,12 +307,38 @@ pub(crate) fn find_member_on_type(
     bindings: &TypeBindings,
     ctx: &AnalysisContext,
 ) -> Option<ResolvedType> {
+    find_member_matching(ty, name, None, bindings, ctx)
+}
+
+/// Look up a declaration in one namespace: methods when `call` is true,
+/// properties/classes/typealiases when `call` is false.
+pub(crate) fn find_member_on_type_in_namespace(
+    ty: &Type,
+    name: &str,
+    call: bool,
+    bindings: &TypeBindings,
+    ctx: &AnalysisContext,
+) -> Option<ResolvedType> {
+    find_member_matching(ty, name, Some(call), bindings, ctx)
+}
+
+fn find_member_matching(
+    ty: &Type,
+    name: &str,
+    call: Option<bool>,
+    bindings: &TypeBindings,
+    ctx: &AnalysisContext,
+) -> Option<ResolvedType> {
+    let matches_entry = |entry: &crate::MemberDecl| {
+        entry.name.text(ctx.db) == name
+            && call.is_none_or(|is_call| (entry.kind == crate::MemberKind::Method) == is_call)
+    };
     match ty.unconstrained() {
         Type::Class { class_id, .. } => {
             let entry = crate::class_members(ctx.db, *class_id)
                 .entries
                 .iter()
-                .find(|e| e.name.text(ctx.db) == name)?;
+                .find(|e| matches_entry(e))?;
             let bindings = class_member_bindings(ty, bindings, ctx);
             Some(ResolvedType::new(
                 crate::item_node(ctx.db, entry.declaration)?,
@@ -321,7 +349,7 @@ pub(crate) fn find_member_on_type(
             let entry = crate::module_members(ctx.db, *module_id)
                 .entries
                 .iter()
-                .find(|e| e.name.text(ctx.db) == name)?;
+                .find(|e| matches_entry(e))?;
             let mut bindings = bindings.clone();
             crate::type_resolution::bind_this_type(&mut bindings, entry.declaration, ty);
             Some(ResolvedType::new(
@@ -329,12 +357,14 @@ pub(crate) fn find_member_on_type(
                 declaration_type_with_bindings(ctx.db, entry.declaration, &bindings),
             ))
         }
-        Type::Alias { .. } => find_member_on_type(&ty.unaliased(ctx.db), name, bindings, ctx),
+        Type::Alias { .. } => {
+            find_member_matching(&ty.unaliased(ctx.db), name, call, bindings, ctx)
+        }
         Type::Union { members } => {
             let mut node = None;
             let types = members
                 .iter()
-                .filter_map(|ty| find_member_on_type(ty, name, bindings, ctx))
+                .filter_map(|ty| find_member_matching(ty, name, call, bindings, ctx))
                 .map(|resolved| {
                     node.get_or_insert(resolved.node);
                     resolved.ty
@@ -370,6 +400,14 @@ pub(crate) fn declaration_type_with_bindings(
         let Some(tree) = ctx.tree(decl.file) else {
             return Type::Unknown;
         };
+        if matches!(decl.item, ItemId::Property(_))
+            && !tree.has_modifier(node.value, TokenType::Local)
+        {
+            let inherited = crate::infer_expr_type::inherited_property_type(node, bindings, &ctx);
+            if !matches!(inherited, Type::Unknown) {
+                return inherited;
+            }
+        }
         return member_value(tree, node.value)
             .map(|expr| compute_expr_type(node.with_value(expr), bindings, &ctx))
             .unwrap_or_else(|| amended_property_type(node, bindings, &ctx));
@@ -424,6 +462,14 @@ pub(crate) fn compute_decl_type(db: &dyn lspkl_db::Db, decl: crate::DeclId) -> T
     let Some(tree) = ctx.tree(decl.file) else {
         return Type::Unknown;
     };
+    if matches!(decl.item, ItemId::Property(_)) && !tree.has_modifier(node.value, TokenType::Local)
+    {
+        let inherited =
+            crate::infer_expr_type::inherited_property_type(node, &TypeBindings::new(), &ctx);
+        if !matches!(inherited, Type::Unknown) {
+            return inherited;
+        }
+    }
     member_value(tree, node.value)
         .map(|expr| compute_expr_type(node.with_value(expr), &TypeBindings::new(), &ctx))
         .unwrap_or_else(|| amended_property_type(node, &TypeBindings::new(), &ctx))

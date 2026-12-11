@@ -8,7 +8,7 @@
 use lspkl_syntax::ast::{NodeKind, SyntaxTree, TokenType, nodes};
 use lspkl_types::{
     AnalysisContext, MemberKind, MemberTable, Modifiers, NodeRef, Type, class_id, class_members,
-    find_member, module_id, module_items, module_members,
+    find_member_in_namespace, module_id, module_items, module_members,
 };
 
 use crate::analyzer::Analyzer;
@@ -86,7 +86,7 @@ impl Analyzer for MemberAnalyzer {
         }
 
         // Look up the property name on the this-type. If found → OK; if not → flag.
-        if find_member(ctx.db, &this_type, name).is_some() {
+        if find_member_in_namespace(ctx.db, &this_type, name, false).is_some() {
             return true;
         }
 

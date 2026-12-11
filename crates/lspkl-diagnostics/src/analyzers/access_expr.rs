@@ -9,7 +9,7 @@ use crate::effective_pkl_version;
 use crate::holder::DiagnosticsHolder;
 use lspkl_syntax::ast::{NodeId, NodeKind, TokenType, nodes};
 
-use lspkl_types::find_member;
+use lspkl_types::find_member_in_namespace;
 use lspkl_types::resolver::ResolvedType;
 use lspkl_types::{AnalysisContext, Type, scope_at};
 use semver::Version;
@@ -53,7 +53,8 @@ impl Analyzer for AccessExprAnalyzer {
                 }
 
                 let name = source_tree.name(node).unwrap_or("");
-                let Some(r) = find_member(ctx.db, &receiver_type, name) else {
+                let call = !source_tree.is_property_access(node);
+                let Some(r) = find_member_in_namespace(ctx.db, &receiver_type, name, call) else {
                     // Identifier-only span if you can; else the whole expr span
                     let ident = source_tree
                         .identifier(node)
@@ -175,8 +176,15 @@ fn check_recursive(
     let Some(source_tree) = ctx.tree(file) else {
         return;
     };
+    if !source_tree.is_property_access(access) {
+        return;
+    }
     let enclosing = source_tree.ancestor(access, |k| k.is_container());
     if let Some(enc) = enclosing
+        && matches!(
+            source_tree.kind(enc),
+            NodeKind::ClassProperty | NodeKind::ObjectProperty
+        )
         && NodeRef::new(file, enc) == target
     {
         let span = source_tree
@@ -184,7 +192,7 @@ fn check_recursive(
             .map(|i| source_tree.span(i))
             .unwrap_or_else(|| source_tree.span(access));
         holder.add_error(span, "recursive property reference");
-    };
+    }
 }
 
 fn check_const_access(
@@ -436,8 +444,9 @@ fn resolve_super_access(
 ) -> Option<ResolvedType> {
     let source_tree = ctx.tree(file)?;
     let name = source_tree.name(access)?;
+    let call = !source_tree.is_property_access(access);
     let super_ty = lspkl_types::resolver::access_receiver_type(NodeRef::new(file, access), ctx)?;
-    find_member(ctx.db, &super_ty, name)
+    find_member_in_namespace(ctx.db, &super_ty, name, call)
 }
 
 /// If the outer access (`outer_target`) resolves to one of the `List` /
@@ -498,8 +507,13 @@ fn check_redundant_conversion(
         .map_or(Type::Unknown, |expr| {
             lspkl_types::expr_type(ctx.db, expr, ctx.root)
         });
-    let Some(receiver_resolved) = find_member(ctx.db, &receiver_receiver_type, receiver_name)
-    else {
+    let receiver_call = !source_tree.is_property_access(receiver);
+    let Some(receiver_resolved) = find_member_in_namespace(
+        ctx.db,
+        &receiver_receiver_type,
+        receiver_name,
+        receiver_call,
+    ) else {
         return;
     };
     if receiver_resolved.node != conversion_target {
