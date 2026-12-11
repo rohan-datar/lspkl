@@ -43,6 +43,8 @@ impl Fixture {
         fs::write(root.join("metadata"), metadata.to_string()).unwrap();
         let script = format!(
             r#"#!/bin/sh
+SLEEP=$(command -v sleep 2>/dev/null || echo /bin/sleep)
+CAT=$(command -v cat 2>/dev/null || echo /bin/cat)
 export HOME='{root}' XDG_CACHE_HOME='{root}/cache' PATH=''
 printf '%s\n' "$*" >> '{root}/argv'
 case "$1" in
@@ -50,8 +52,8 @@ case "$1" in
 project) exit 0;;
 eval)
   : > '{root}/evaluating'
-  while test -f '{root}/blocked'; do /bin/sleep 0.01; done
-  /bin/cat '{root}/metadata';;
+  while test -f '{root}/blocked'; do "$SLEEP" 0.01; done
+  "$CAT" '{root}/metadata';;
 esac
 "#,
             root = root.display()
